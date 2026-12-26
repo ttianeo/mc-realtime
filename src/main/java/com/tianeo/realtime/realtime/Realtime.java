@@ -1,11 +1,16 @@
 package com.tianeo.realtime.realtime;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLevelEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.world.GameRules;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.clock.ServerClockManager;
+import net.minecraft.world.clock.WorldClock;
+import net.minecraft.world.clock.WorldClocks;
+import net.minecraft.world.level.gamerules.GameRules;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -18,18 +23,14 @@ public class Realtime implements ModInitializer {
     @Override
     public void onInitialize() {
         // Register GameRules Event
-        ServerWorldEvents.LOAD.register(this::DisableDoDaylightCycle);
+        ServerLevelEvents.LOAD.register(this::DisableDoDaylightCycle);
         ServerTickEvents.START_SERVER_TICK.register(this::SetTimeToRealtime);
         LOGGER.info("Successfully loaded Realtime");
     }
 
-    // disable doDaylightCycle and init the value of timeOfDay
-    public void DisableDoDaylightCycle(MinecraftServer server, ServerWorld _w) {
-        Iterable<ServerWorld> worlds = server.getWorlds();
-        worlds.forEach(world -> {
-            GameRules rules = world.getGameRules();
-            rules.get(GameRules.DO_DAYLIGHT_CYCLE).set(false, server);
-        });
+    // disable advance_time (formerly doDaylightCycle) and init the value of timeOfDay
+    public void DisableDoDaylightCycle(MinecraftServer server, ServerLevel level) {
+        server.getGameRules().set(GameRules.ADVANCE_TIME, false, server);
         SetTimeOfDayCount = 59;
         SetTimeToRealtime(server);
     }
@@ -38,26 +39,35 @@ public class Realtime implements ModInitializer {
     public void SetTimeToRealtime(MinecraftServer server) {
         if (++SetTimeOfDayCount % 60 == 0) {
             try {
-                ServerWorld world = server.getOverworld().toServerWorld();
+                ServerLevel world = server.overworld();
                 if (world != null) {
                     LocalTime systemTime = LocalTime.now(); // system time
-                    // 6:00-0tick,18:00-12000tick
-                    // seconds passed from 6:00
-                    long secondsFromSixAM = systemTime.getSecond() + systemTime.getMinute() * 60 + (systemTime.getHour() - 6) * 3600;
-                    // transfer to ticks
-                    long ticks = (Math.round(secondsFromSixAM * 24000 / 86400.0) + 24000) % 24000;
+                    long ticks = calculateTicksFromLocalTime(systemTime);
 
-                    world.setTimeOfDay(ticks); // setTimeOfDay
+                    Holder<WorldClock> overworldClock = world.dimensionType().defaultClock()
+                            .orElseGet(() -> server.registryAccess()
+                                    .lookupOrThrow(Registries.WORLD_CLOCK)
+                                    .getOrThrow(WorldClocks.OVERWORLD));
+                    ServerClockManager clockManager = server.clockManager();
+                    if (clockManager.getInstance(overworldClock).totalTicks() != ticks) {
+                        clockManager.setTotalTicks(overworldClock, ticks);
+                    }
                 } else {
-                    throw new Error("Failed to get overworld pointer");
+                    LOGGER.error("Failed to get overworld pointer");
                 }
             } catch (Exception e) {
                 LOGGER.error("Failed to set time of day", e);
             }
 
-
             SetTimeOfDayCount = 0;
         }
+    }
 
+    public static long calculateTicksFromLocalTime(LocalTime systemTime) {
+        // 6:00-0tick,18:00-12000tick
+        // seconds passed from 6:00
+        long secondsFromSixAM = systemTime.getSecond() + systemTime.getMinute() * 60L + (systemTime.getHour() - 6L) * 3600L;
+        // transfer to ticks
+        return (Math.round(secondsFromSixAM * 24000 / 86400.0) + 24000) % 24000;
     }
 }

@@ -6,7 +6,7 @@ A small mod helps you synchronize game time with real-time
 
 Real Time refers to the operating system where you run the MC client or server
 
-Mod will disable game rules: doDaylightCycle
+Mod will disable game rules: `doDaylightCycle` (renamed to `advance_time` in MC 1.21.11+/26.x)
 
 The corresponding relationship is as follows:
 
@@ -31,4 +31,5 @@ Available on both client and server
 |:-------------------:|:-------------:|:-------------------------:|
 |  1.0.3-1.16-1.19.4  |  1.16-1.19.4  | \>= 0.13.1+build.370-1.16 |
 |  1.0.3-1.20-1.21.1  |  1.20-1.21.1  |      \>= 0.83.0+1.20      |
-| 1.0.3-1.21.2-1.21.4 | 1.21.2-1.21.4 |    \>= 0.106.1+1.21.2     |
+| 1.0.3-1.21.2-1.21.6 | 1.21.2-1.21.6 |    \>= 0.106.1+1.21.2     |
+| 1.0.4-26.4-26.4.1   |  26.4-26.4.1  |     \>= 0.169.4+26.4      |
