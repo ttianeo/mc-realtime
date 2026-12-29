@@ -1,5 +1,7 @@
 # Real Time of Day
 
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](LICENSE.txt)
+
 A small mod helps you synchronize game time with real-time
 
 ## Description
@@ -32,3 +34,7 @@ Available on both client and server
 |  1.0.3-1.16-1.19.4  |  1.16-1.19.4  | \>= 0.13.1+build.370-1.16 |
 |  1.0.3-1.20-1.21.1  |  1.20-1.21.1  |      \>= 0.83.0+1.20      |
 | 1.0.3-1.21.2-1.21.4 | 1.21.2-1.21.4 |    \>= 0.106.1+1.21.2     |
+
+## License
+
+This project is licensed under the **MIT + No Capture License (`MITNC-1.1`)** (`LicenseRef-MITNC-1.1`, source-available, not OSI open source). See [LICENSE.txt](LICENSE.txt) for full terms and [the-shop/mitnc](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE) for upstream details.
